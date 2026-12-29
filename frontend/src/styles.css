@@ -1,0 +1,114 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+.header {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  font-weight: 600;
+}
+
+.main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.header,
+.header nav,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  text-align: left;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+[role="alert"] {
+  color: light-dark(#b00020, #ff8a80);
+}
+
+.graph {
+  height: 32rem;
+  margin: 1rem 0;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.graph .node {
+  border-width: 2px;
+  overflow-wrap: anywhere;
+}
+
+.graph .node-program {
+  border-color: light-dark(#1d4ed8, #7aa2ff);
+}
+
+.graph .node-copybook {
+  border-color: light-dark(#6d28d9, #c4a5ff);
+}
+
+.graph .node-data {
+  border-color: light-dark(#0f766e, #5eead4);
+  border-radius: 1rem;
+}
+
+.graph .node-missing {
+  border-style: dashed;
+}
+
+.graph .node-affected {
+  background: light-dark(#ffe8c7, #5c3b00);
+}
+
+.graph .node-selected {
+  outline: 3px solid currentColor;
+}
+
+.citation + .citation::before {
+  content: ", ";
+}
+
+.source {
+  overflow-x: auto;
+  line-height: 1.4;
+}
+
+.line-number {
+  display: inline-block;
+  width: 5ch;
+  margin-right: 2ch;
+  text-align: right;
+  opacity: 0.6;
+  user-select: none;
+}
+
+.marked {
+  background: light-dark(#fff3a3, #5a5000);
+}

@@ -1,0 +1,36 @@
+{
+  "payroll/src/PAYROLL.cbl": [
+    [2, "program", "PAYROLL"], [14, "includes", "EMPREC"], [24, "paragraph", "MAIN-PARA"],
+    [26, "performs", "READ-EMPLOYEE"], [27, "performs", "PROCESS-EMPLOYEE"],
+    [30, "paragraph", "READ-EMPLOYEE"], [31, "reads", "EMPLOYEE-FILE"],
+    [34, "paragraph", "PROCESS-EMPLOYEE"], [41, "calls", "TAXCALC"],
+    [44, "writes", "PAYMENT-RECORD"], [45, "performs", "READ-EMPLOYEE"]
+  ],
+  "payroll/src/TAXCALC.cbl": [[2, "program", "TAXCALC"], [8, "paragraph", "MAIN-PARA"]],
+  "payroll/copybooks/EMPREC.cpy": [],
+  "orders/src/ORDMAIN.cbl": [
+    [2, "program", "ORDMAIN"], [12, "includes", "ORDREC"], [16, "includes", "ORDCOMM"],
+    [17, "includes", "SQLCA"], [21, "paragraph", "0000-MAIN"],
+    [23, "performs", "1000-READ-ORDER"], [24, "performs", "2000-HANDLE-ORDER"],
+    [24, "performs", "2000-EXIT"], [26, "performs", "9000-CLOSE"],
+    [28, "paragraph", "1000-READ-ORDER"], [29, "reads", "ORDER-FILE"],
+    [32, "paragraph", "2000-HANDLE-ORDER"], [33, "calls", "CUSTCHK"],
+    [37, "writes", "REJECT-RECORD"], [38, "performs", "1000-READ-ORDER"],
+    [41, "calls", "ORDPRICE"], [42, "performs", "3000-SAVE-ORDER"],
+    [44, "calls", "WS-HANDLER"], [45, "performs", "1000-READ-ORDER"],
+    [46, "paragraph", "2000-EXIT"], [48, "paragraph", "3000-SAVE-ORDER"],
+    [50, "writes", "ORDERS"], [54, "writes", "CUSTOMER"], [58, "paragraph", "9000-CLOSE"]
+  ],
+  "orders/src/ORDPRICE.cbl": [
+    [2, "program", "ORDPRICE"], [5, "includes", "SQLCA"], [12, "paragraph", "FIND-PRICE"],
+    [15, "reads", "ITEM_PRICE"], [21, "performs", "APPLY-DISCOUNT"],
+    [23, "paragraph", "APPLY-DISCOUNT"], [27, "calls", "DISCOUNT"]
+  ],
+  "orders/src/DISCOUNT.cbl": [
+    [2, "program", "DISCOUNT"], [11, "paragraph", "MAIN-SECTION"],
+    [12, "paragraph", "CHECK-MINIMUM"], [13, "calls", "ORDPRICE"]
+  ],
+  "orders/copybooks/ORDREC.cpy": [[3, "includes", "ORDITEM"]],
+  "orders/copybooks/ORDITEM.cpy": [],
+  "orders/copybooks/ORDCOMM.cpy": []
+}

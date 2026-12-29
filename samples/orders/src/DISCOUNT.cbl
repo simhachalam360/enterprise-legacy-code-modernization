@@ -1,0 +1,18 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DISCOUNT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-ONE                  PIC 9(5) VALUE 1.
+       01  WS-SINGLE               PIC 9(7)V99.
+       LINKAGE SECTION.
+       01  LK-ITEM                 PIC X(10).
+       01  LK-AMOUNT               PIC 9(7)V99.
+       PROCEDURE DIVISION USING LK-ITEM LK-AMOUNT.
+       MAIN-SECTION SECTION.
+       CHECK-MINIMUM.
+           CALL "ORDPRICE" USING LK-ITEM WS-ONE WS-SINGLE
+           COMPUTE LK-AMOUNT ROUNDED = LK-AMOUNT * 0.95
+           IF LK-AMOUNT < WS-SINGLE
+               MOVE WS-SINGLE TO LK-AMOUNT
+           END-IF
+           GOBACK.
