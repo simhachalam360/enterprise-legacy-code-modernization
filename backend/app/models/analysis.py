@@ -35,6 +35,43 @@ class AIExtraction(AIGenerated, Base):
     seconds: Mapped[float]
 
 
+class AIUnderstanding(AIGenerated, Base):
+    """The checked explanation and rules of one program. Reused while its context is the same."""
+
+    __tablename__ = "ai_understandings"
+    __table_args__ = (UniqueConstraint("project_id", "context_hash", "model", "prompt_version"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    context_hash: Mapped[str] = mapped_column(String(64))  # of everything the AI was shown
+    content: Mapped[dict[str, Any]] = mapped_column(JSON)
+    rejected_items: Mapped[int]
+    failed_parts: Mapped[int]
+    input_tokens: Mapped[int]
+    output_tokens: Mapped[int]
+    cost_usd: Mapped[float | None]
+    seconds: Mapped[float]
+
+
+class Question(CreatedAt, Base):
+    """A question about the code. A job of its own finds the answer."""
+
+    __tablename__ = "questions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), unique=True)
+    text: Mapped[str] = mapped_column(Text)
+    # pending, answered, not_found, unproven (the answer had no valid citation)
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    answer: Mapped[str | None] = mapped_column(Text)
+    citations: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    model: Mapped[str | None] = mapped_column(String(100))
+    prompt_version: Mapped[str | None] = mapped_column(String(50))
+
+
 class Symbol(AIGenerated, Base):
     __tablename__ = "symbols"
 
@@ -74,7 +111,7 @@ class Finding(AIGenerated, Base):
     symbol_id: Mapped[int | None] = mapped_column(
         ForeignKey("symbols.id", ondelete="CASCADE"), index=True
     )
-    kind: Mapped[str] = mapped_column(String(30))  # complexity, explanation, recommendation
+    kind: Mapped[str] = mapped_column(String(30))  # complexity, summary, step
     rating: Mapped[str | None] = mapped_column(String(20))  # low, medium, high
     text: Mapped[str] = mapped_column(Text)
     citations: Mapped[list[dict[str, Any]]] = mapped_column(JSON)

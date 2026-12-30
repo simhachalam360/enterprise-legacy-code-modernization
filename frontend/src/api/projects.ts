@@ -3,7 +3,7 @@ export type FileFilter = Language | "other";
 
 export interface Job {
   id: number;
-  type: "inventory" | "analysis";
+  type: "inventory" | "analysis" | "understanding" | "question";
   state: "queued" | "running" | "succeeded" | "failed";
   progress: number;
   error: string | null;

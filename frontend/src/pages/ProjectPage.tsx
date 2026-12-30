@@ -122,16 +122,23 @@ export function ProjectPage({ projectId }: { projectId: number }) {
   );
 }
 
+const JOB_NAMES: Record<Job["type"], string> = {
+  inventory: "Reading files",
+  analysis: "AI analysis",
+  understanding: "AI explanation",
+  question: "Answering a question",
+};
+
 function describe(job: Job): string {
-  const analysis = job.type === "analysis";
+  const name = JOB_NAMES[job.type];
   switch (job.state) {
     case "queued":
       return "Waiting for the worker to start…";
     case "running":
-      return `${analysis ? "AI analysis" : "Reading files"}: ${job.progress}%`;
+      return `${name}: ${job.progress}%`;
     case "failed":
-      return `The last ${analysis ? "analysis" : "upload"} failed. ${job.error ?? ""}`;
+      return `${name} failed. ${job.error ?? ""}`;
     case "succeeded":
-      return analysis ? "AI analysis complete." : "Inventory complete.";
+      return `${name}: complete.`;
   }
 }

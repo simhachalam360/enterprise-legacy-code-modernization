@@ -6,10 +6,10 @@ This file is the source of truth for scope, status and decisions. It is updated 
 
 | | |
 |---|---|
-| Last updated | 2026-12-26 |
-| Current phase | Phase 3: AI extraction and dependency graph (done on the samples; CI check of Phase 1 still open) |
-| Working today | Create projects, upload a ZIP safely, background worker, file inventory with language, line count and SHA-256, in the API and on the web page; AI extraction of COBOL facts with a local model, dependency graph, impact analysis, source viewer |
-| Next step | Push to GitHub and confirm CI passes, including on PostgreSQL; test Phase 3 with a larger codebase; then start Phase 4 |
+| Last updated | 2026-12-30 |
+| Current phase | Phase 4: AI understanding (built; the target for questions is not reached with the local 3B model) |
+| Working today | Create projects, upload a ZIP safely, background worker, file inventory; AI extraction of COBOL facts, dependency graph, impact analysis, source viewer; AI explanations, business rules with review, questions about the code |
+| Next step | Decide on a stronger model for questions and measure it; confirm CI on GitHub, including PostgreSQL; then start Phase 5 |
 
 ## 1. Problem and goal
 
@@ -98,8 +98,10 @@ Processing flow: upload, safe extraction, language detection, AI extraction of s
 | `ai_extractions` | Checked AI answer per file: cache, dropped items, possible misses, tokens, cost |
 | `symbols` | Program, paragraph, copybook, table; start and end line; model, prompt version |
 | `edges` | Calls, performs, includes, reads, writes; source line; resolved or unresolved; model, prompt version |
-| `findings` | Explanation or recommendation, citations, model, prompt version |
+| `ai_understandings` | Checked AI answer per program: cache by context, dropped statements, tokens, cost |
+| `findings` | Complexity, summary, explanation step or recommendation; citations, model, prompt version |
 | `business_rules` | Rule text, citations, review status, reviewer |
+| `questions` | Question, answer, status, citations, job |
 | `jobs` | Type, state, progress, error |
 
 ## 4. Phases
@@ -144,15 +146,33 @@ A phase is finished only when its "Done when" check has been run and passed.
 
 **Done when:** every stored citation passes the check, and extraction meets a target for missed and invented items, agreed at the start of the phase, against a hand-checked list for the sample systems.
 
-**Target:** at most 5% missed and 2% invented, chosen by the project owner. **Result on 2026-12-26** with `qwen2.5-coder:3b` on the development machine: 1 of 49 missed (2.0%), 0 of 48 invented, about 1.5 s per source line. The samples are small, and results on them guided the improvements, so a larger unseen codebase must confirm this.
+**Target:** at most 5% missed and 2% invented, chosen by the project owner. **Result on 2026-12-26** with `qwen2.5-coder:3b` on the development machine: 1 of 49 missed (2.0%), 0 of 48 invented, about 1.5 s per source line. The samples are small, and results on them guided the improvements, so a larger unseen codebase must confirm this. On 2026-12-29 the small unseen `claims` sample gave 0 of 22 missed and 0 invented; a larger codebase is still to be tested.
 
-### Phase 4: AI understanding
-- [ ] Context building from the symbol and its graph neighbours
-- [ ] Explanations, business rules, question answering, using the Phase 3 citation check
-- [ ] Review screen
-- [ ] Evaluation set of questions with known answers
+### Phase 4: AI understanding (built; target not reached)
+- [x] Context building from the symbol and its graph neighbours
+- [x] Explanations, business rules, question answering, using a citation check: quoted code must stand in the source
+- [x] Review screen
+- [x] Evaluation set of questions with known answers
+- [x] Questions with values: the application works out conditions and formulas, not the AI
+- [x] Questions with values answer exactly the requested value, also when it is one part of a formula
+- [ ] The evaluation set meets the target for questions
 
 **Done when:** every displayed citation points to real lines, and the evaluation set meets a target agreed at the start of the phase.
+
+**Target**, agreed with the project owner on 2026-12-29: every displayed citation is real; at least 80% of questions right; at least 80% of hand-checked rules found and at most 10% of the given rules wrong.
+
+**Result on 2026-12-29** with `qwen2.5-coder:3b`. `claims` was written before the last improvements and never used for tuning:
+
+| | payroll | orders | claims (unseen) | Total | Target |
+|---|---|---|---|---|---|
+| Rules found | 5/5 | 6/8 | 7/9 | 18/22 (82%) | 80%, reached |
+| Given rules that are wrong | 0/10 | 2/11 | 0/19 | 2/40 (5%) | 10%, reached |
+| Questions right | 9/10 | 12/15 | 9/14 | 30/39 (77%) | 80%, **not reached** |
+| Calculations right (2026-12-30) | 18/18 | 1/2 | 8/8 | 27/28 (96%) | 80%, reached, but no longer on unseen code |
+
+Calculations are questions with given values, such as "What is the tax for a gross pay of 1500?". They were added after the owner found that the application answered 0 instead of 100. On 2026-12-30 sixteen questions were added: overtime, regular pay, tax and net pay, also at and below the limit of 160 hours; claims that are in time or late; and claims and order questions in the payroll project, which must give "not found". Before that the result was 10/12. The evaluation replays saved model answers, and the 3B model varies between runs, so single questions can still end without an answer. The one miss shows no answer: its two programs call each other, which is not supported. On first contact with `claims` the method answered 0 of 5, so the improvements after that make `claims` a tuning sample for calculations. New unseen code is needed to confirm the result.
+
+A further 13 of the 40 rules are true but only technical, such as "Performs book payment". The verdicts in `backend/evals/reviewed_rules.json` were made by the AI assistant; a person should confirm them.
 
 ### Phase 5: Modernization planning
 - [ ] Transparent risk score with visible inputs and weights
@@ -202,6 +222,7 @@ A phase is finished only when its "Done when" check has been run and passed.
 | AI gives different results on each run | Cache by file hash, model and prompt version; record both with each result |
 | Local models are too weak for COBOL extraction | `llama3.2` was; `qwen2.5-coder:3b` reaches the target on the samples. Claude API is opt-in per project |
 | Local analysis is slow: about 4 hours for 10,000 lines on the development machine | Finished files are cached; a stopped analysis continues. A stronger machine or Claude API is faster |
+| The local 3B model gives confident wrong answers, 64% right on unseen code | Warning on the page, citations, measured per model; a stronger model is needed |
 | AI gives wrong explanations | Citations, validation, human approval, evaluation set |
 | Dynamic calls cannot be resolved | Show them as unresolved; never hide them |
 | Every scan needs AI, so large codebases are slow or costly | Background jobs, caching, only changed files re-analyzed, cost shown per project |
@@ -241,6 +262,22 @@ None. Answers are in the decision log.
 | 2026-12-26 | The app may move a citation by up to 3 lines when name and kind match there | Small models often miscount lines; the moved citation is checked like any other |
 | 2026-12-26 | An Ollama address on another computer, and Ollama cloud models, count as external | Code leaves the machine in both cases |
 | 2026-12-26 | The complexity rating uses extracted facts, not the code | Works for programs of any size; it is an opinion of the AI, not a measurement |
+| 2026-12-29 | Phase 4 started with three checks of earlier phases open: CI on GitHub, Claude API with a real key, a larger codebase | Requested by the project owner |
+| 2026-12-29 | The AI quotes the code; the quote decides the cited line | Small models miscount lines but copy code correctly |
+| 2026-12-29 | Comments do not count as evidence | They can be outdated or contain instructions |
+| 2026-12-29 | Explanations and questions are separate jobs | Extraction alone is already slow; answers can take a minute |
+| 2026-12-29 | A review stays valid while the rule text and its cited code are the same | A decision is never lost, and never applied to changed code |
+| 2026-12-29 | Checked statements are given to the AI together with the code when it answers questions | Right answers on `orders` rose from 9 to 12 of 15 |
+| 2026-12-29 | An external service gets only notes that it wrote itself | A local model saw the code before secrets were hidden |
+| 2026-12-29 | `orders` became a tuning sample and `claims` the independent test | The results on `orders` guided the improvements |
+| 2026-12-29 | In questions with values, the AI picks each code line and fills in the numbers; the application calculates and says which branch runs | The 3B model gave 0 for a tax of 100 and miscalculated simple formulas. Only arithmetic is evaluated; uploaded code is never executed |
+| 2026-12-29 | Simple line checks stop the AI from finishing early or taking both branches; if they fail, no answer is shown | A wrong number is worse than no answer. The checks look at lines next to an IF and are not a parser |
+| 2026-12-30 | Before calculating, the AI names the requested value: a statement, or a part of its formula. The answer must be that value; for a part, the application computes it and writes the answer | Any result of any step was accepted, so the tax (560) or the gross pay (3800) was given as the overtime pay (600) |
+| 2026-12-30 | Only programs that can change the requested value take part; callers only when the question gives their values. This compares names in the text and keeps a program when it is not sure | The AI followed every CALL. Checks on names are not a parser |
+| 2026-12-30 | An amount above a limit, such as `(HOURS - 160) * RATE`, is 0 when the condition shows that the limit is not exceeded; the rest of that sum is then the whole value | The owner expects 0 overtime for 160 hours, not a message that the line does not run |
+| 2026-12-30 | No answer when a called program calls a running program again | The same fields have different values in each run, and mixing them gave 2000 instead of 1900 |
+| 2026-12-30 | When no word of the requested value is in the field name, the AI is asked whether both are the same; if not, the answer is "not found", without a plain-text answer | In the payroll project, the tax field was taken for an insurance payout and answered 0 |
+| 2026-12-30 | Every IF that can change the value must be followed in order, and a comparison needs the number from the question; if the AI does not give it, a short separate question asks for it | The late check of a claim was skipped, or accepted as TRUE without a number: 2250 instead of 4750 |
 
 ## 9. Change log
 
@@ -253,3 +290,8 @@ None. Answers are in the decision log.
 | 2026-12-26 | Documented local PostgreSQL setup; no code change was needed |
 | 2026-12-26 | Fixed the 500 error on `GET /api/projects`: applied the existing migration 0002 to the local SQLite and PostgreSQL databases |
 | 2026-12-26 | Built Phase 3: AI providers, redaction, extraction with checks, cache, dependency graph, impact analysis, source viewer, accuracy test, orders sample; API and worker log their database at startup; full run with the local model passed on the payroll sample |
+| 2026-12-29 | Built Phase 4: context building, explanations, business rules with review, questions, evaluation set, `claims` sample. The real API, worker and model passed an end-to-end run; the target for questions is not reached |
+| 2026-12-29 | Fixed wrong results in questions with values (tax for 1500 was 0 instead of 100): step-by-step calculation, 12 calculation questions in the evaluation, restored the measured question prompt |
+| 2026-12-30 | Fixed answers for another value than the requested one (overtime pay was 560 or 3800 instead of 600): requested value, program scope, stricter checks of conditions, WHEN and PERFORM; 4 evaluation questions and regression tests added |
+| 2026-12-30 | Overtime at or below the limit is 0; needed calls cannot be skipped; clearer directions after a called program; only mistakes in a row end a calculation; 6 more evaluation questions |
+| 2026-12-30 | Claims questions: complete conditions with citations, "not found" for values that the project does not contain, the questions page lists the programs of the project; 6 more evaluation questions |

@@ -2,6 +2,7 @@
 
 import logging
 from collections import defaultdict
+from collections.abc import Callable
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -31,6 +32,7 @@ def run_analysis(
     provider: AIProvider,
     chunk_lines: int,
     job: Job,
+    after_save: Callable[[Session, Project], None] = lambda _session, _project: None,
 ) -> None:
     with sessions() as session:
         project = session.get_one(Project, job.project_id)
@@ -76,7 +78,9 @@ def run_analysis(
         raise AIError("The AI gave no usable answer for any file. Try a stronger model.")
     with sessions.begin() as session:
         jobs.finish(session, job, jobs.SUCCEEDED)
-        _save_graph(session, project.id, files, extractions)
+        save_graph(session, project.id, files, extractions)
+        session.flush()
+        after_save(session, project)
 
 
 def check_allowed(project: Project, provider: AIProvider) -> None:
@@ -129,7 +133,7 @@ def _store(
     return row
 
 
-def _save_graph(
+def save_graph(
     session: Session,
     project_id: int,
     files: list[SourceFile],

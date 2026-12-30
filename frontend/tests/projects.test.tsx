@@ -65,7 +65,7 @@ test("uploads a ZIP and shows the inventory when the job finishes", async () => 
     }
     if (polls < 0) return [200, project()];
     polls += 1;
-    const job = { id: 1, state: "running", progress: 40, error: null };
+    const job = { id: 1, type: "inventory", state: "running", progress: 40, error: null };
     if (polls < 2) return [200, project({ latest_job: job })];
     return [200, project({ file_count: 1, latest_job: { ...job, state: "succeeded" } })];
   });
@@ -79,9 +79,10 @@ test("uploads a ZIP and shows the inventory when the job finishes", async () => 
 
 test("shows why an upload failed and retries it", async () => {
   let state = "failed";
+  const failed = { id: 3, type: "inventory", progress: 0, error: "No COBOL found." };
   stubApi((method) => {
     if (method === "POST") state = "queued";
-    return [200, project({ latest_job: { id: 3, state, progress: 0, error: "No COBOL found." } })];
+    return [200, project({ latest_job: { ...failed, state } })];
   });
   open("/projects/7");
   expect(await screen.findByText(/No COBOL found/)).toBeTruthy();

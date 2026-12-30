@@ -2,7 +2,7 @@
 
 Upload a legacy COBOL codebase and use generative AI to see what it contains, how its parts connect, which business rules it holds, and how to modernize it. Findings are AI-generated and link back to the exact source lines, so people can check them.
 
-> **Status: AI extraction.** You can upload COBOL code, let AI find programs, calls and data use, and explore the dependency graph. Explanations and business rules follow in Phase 4. Steps marked with a phase do not work until that phase is finished. See [plan.md](plan.md) for progress.
+> **Status: AI understanding.** You can upload COBOL code, explore its dependency graph, read AI explanations, approve or reject business rules, and ask questions about the code. Risk scores and recommendations follow in Phase 5. Steps marked with a phase do not work until that phase is finished. See [plan.md](plan.md) for progress.
 
 ## Contents
 
@@ -41,7 +41,7 @@ enterprise-legacy-intelligence/
 │   │   ├── schemas/          Request and response types
 │   │   ├── services/         Projects, uploads, job queue
 │   │   ├── ingestion/        Safe ZIP extraction, inventory
-│   │   ├── ai/               Providers, extraction, citation check, redaction
+│   │   ├── ai/               Providers, extraction, explanations, rules, answers, citation checks
 │   │   ├── graph/            Dependencies, impact analysis
 │   │   ├── modernization/    Risk, recommendations, roadmap      (Phase 5)
 │   │   └── conversion/       Draft COBOL-to-Python conversion    (Phase 6)
@@ -52,7 +52,7 @@ enterprise-legacy-intelligence/
 │   ├── src/
 │   │   ├── api/              API client
 │   │   ├── components/       Shared interface parts
-│   │   └── pages/            Status, projects, graph, source
+│   │   └── pages/            Status, projects, graph, programs, rules, questions, source
 │   └── tests/
 ├── samples/                  Small legacy systems for testing
 ├── deploy/                                                      (Phase 8)
@@ -131,6 +131,14 @@ Compress-Archive -Path samples\payroll\* -DestinationPath data\payroll.zip -Forc
 
 Open **Projects**, create a project and upload `data\payroll.zip`. The inventory shows 6 files and 78 lines: 2 COBOL programs, 1 copybook, 1 JCL, 1 SQL and 1 other.
 
+When the inventory is ready, use the buttons on the project page in this order:
+
+1. **Analyze with AI** finds programs, calls and data use.
+2. **Explain programs and find rules** describes each program and lists its business rules. Open **Programs and rules** to review them.
+3. **Ask a question** answers questions about the code.
+
+Steps 1 and 2 take a few minutes each for this sample with a local model. They need Step 6 first.
+
 After getting a newer version of the code, run `pip install -e ".[dev]"` and `alembic upgrade head` again.
 
 ### Step 6: Set up local AI
@@ -160,6 +168,7 @@ These settings go in `.env`. Never commit that file.
 | `LLM_PROVIDER` | `ollama` | `ollama` or `anthropic` |
 | `LLM_MODEL` | `qwen2.5-coder:3b` | Model used for analysis |
 | `LLM_CHUNK_LINES` | `60` | Source lines per AI request; use about `1000` for large cloud models |
+| `LLM_CONTEXT_CHARS` | `10000` | Source characters per request for explanations and questions; larger models can take more |
 | `LLM_TIMEOUT_SECONDS` | `900` | Longest wait for one AI answer |
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | Ollama address; any other computer counts as external |
 | `ANTHROPIC_API_KEY` | empty | Needed only for `anthropic` |
@@ -192,6 +201,12 @@ Interactive documentation is at <http://localhost:8000/docs>.
 | `GET /api/projects/{id}/analysis` | Model, progress, dropped answers, possible misses, tokens and cost |
 | `GET /api/projects/{id}/graph` | Dependency graph, cycles and unused candidates |
 | `GET /api/projects/{id}/impact?node=` | What depends on a graph node |
+| `POST /api/projects/{id}/understanding` | Queue explanations and the search for business rules |
+| `GET /api/projects/{id}/understanding` | Programs with summary and review counts, dropped statements, tokens and cost |
+| `GET /api/projects/{id}/programs/{program_id}` | Explanation and rules of one program |
+| `PATCH /api/projects/{id}/rules/{rule_id}` | Set a rule to `approved`, `rejected` or `pending` |
+| `POST /api/projects/{id}/questions` | Queue a question about the code |
+| `GET /api/projects/{id}/questions` | Questions and answers, newest first |
 | `GET /api/projects/{id}/files/{file_id}/source` | Source lines |
 | `GET /api/jobs/{id}` | Job state and progress |
 | `POST /api/jobs/{id}/retry` | Run a failed job again |
@@ -204,6 +219,12 @@ There is no login until Phase 7. Until then, run the application only on your ow
 - The AI can still **miss** things. Lines that look important but have no item are listed as possible misses on the project page.
 - New projects are **local only**. Their code is never sent to an external service; both the API and the worker enforce this. If you turn it off, likely passwords and keys are hidden first, but this cannot find every secret.
 - Finished files are remembered. A second analysis only processes new or changed files.
+
+- Every step, rule and answer quotes its source lines, and the quote must really stand there. Comments do not count as proof. An answer without proof is not shown.
+- This check proves that the **line** is real, not that the AI **understood** it. Some rules and answers are wrong. Compare each rule with its lines before you approve it.
+- For a question with values, such as "What is the tax when gross pay is 1500?", the AI first names the requested value, then picks the code lines, and the application does the arithmetic. Only programs that affect that value are used: overtime pay does not include tax, net pay does. The answer lists every step so that you can check it. If the steps are incomplete, or programs call each other in a circle, no result is shown. COBOL rounding and field sizes are not applied.
+- Your reviews are kept when you analyze again. If the code of a rule changes, the rule must be reviewed again.
+- There is no login yet, so the application stores when a rule was reviewed, but not by whom.
 
 ### Upload rules
 
@@ -239,7 +260,10 @@ Measure the AI against hand-checked samples. This takes several minutes with a l
 ```powershell
 cd backend
 python -m evals.extraction
+python -m evals.understanding
 ```
+
+`evals.understanding` measures business rules, answers and calculations. Add a sample name and `rules`, `questions` or `calculations` to run only a part. AI answers are kept in `data/eval-cache`, so a stopped run continues; `--fresh` asks again. New rule texts are reported as "not reviewed" until someone records in `backend/evals/reviewed_rules.json` whether they are right.
 
 ## 6. Deploy to production
 
@@ -296,6 +320,8 @@ Available from Phase 8.
 | Port 8000 is in use | Use `uvicorn app.main:app --reload --port 8001`, set `API_PROXY_TARGET=http://127.0.0.1:8001` in `.env` and restart the frontend |
 | `npm install` shows `EBADENGINE` warnings | Harmless on Node 22.14, where all checks pass. Node 22.18 or later removes them |
 | An upload stays at "Waiting for the worker" | Start the worker (Step 4) |
+| A question gets "did not find the answer in the code of this project" | Answers come only from the open project. The questions page lists its programs. For other code, create a project, upload its ZIP and run the AI analysis |
+| Answers do not change after a code update | The worker does not reload. Stop it with Ctrl+C, start it again (Step 4), and ask the question again |
 | A job stays "running" after the worker was killed | Start the worker; it takes the job over within two minutes |
 | `no such column` errors after an update | Run `alembic upgrade head` |
 | The app still uses the old database after a change to `.env` | An open terminal can hold the old value, which overrides `.env`. Open a new terminal and restart the API and the worker |

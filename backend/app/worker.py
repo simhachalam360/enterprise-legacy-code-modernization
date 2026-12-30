@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.ai.analysis import run_analysis
 from app.ai.factory import build_provider
+from app.ai.understanding_job import restore_understanding, run_question, run_understanding
 from app.config import Settings, get_settings
 from app.database import build_engine, describe_database
 from app.errors import AppError
@@ -37,7 +38,21 @@ def run_next_job(sessions: sessionmaker[Session], settings: Settings) -> bool:
         if job.type == jobs.INVENTORY:
             run_inventory(sessions, storage, ArchiveLimits.from_settings(settings), job)
         elif job.type == jobs.ANALYSIS:
-            run_analysis(sessions, storage, build_provider(settings), settings.llm_chunk_lines, job)
+            provider = build_provider(settings)
+            run_analysis(
+                sessions,
+                storage,
+                provider,
+                settings.llm_chunk_lines,
+                job,
+                lambda session, project: restore_understanding(
+                    session, storage, provider, settings, project
+                ),
+            )
+        elif job.type == jobs.UNDERSTANDING:
+            run_understanding(sessions, storage, build_provider(settings), settings, job)
+        elif job.type == jobs.QUESTION:
+            run_question(sessions, storage, build_provider(settings), settings, job)
         else:
             raise ValueError(f"Unknown job type {job.type}")
     except jobs.JobLostError:

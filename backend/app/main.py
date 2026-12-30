@@ -6,7 +6,7 @@ from importlib.metadata import version
 from fastapi import FastAPI
 from sqlalchemy.orm import sessionmaker
 
-from app.api import analysis, health, jobs, projects, uploads
+from app.api import analysis, health, jobs, projects, understanding, uploads
 from app.config import MEGABYTE, Settings, get_settings
 from app.database import build_engine, describe_database
 from app.errors import register_error_handlers
@@ -45,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(projects.router)
     app.include_router(jobs.router)
     app.include_router(analysis.router)
+    app.include_router(understanding.router)
     # Only uploads may be large. The extra megabyte covers the multipart wrapping.
     app.include_router(uploads.router, max_body_size=(settings.max_upload_mb + 1) * MEGABYTE)
     return app

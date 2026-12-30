@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     llm_model: str = "qwen2.5-coder:3b"
     # Source lines per AI request. Small local models need small parts.
     llm_chunk_lines: int = Field(default=60, ge=20, le=5000)
+    # Source characters per AI request, for explanations and questions.
+    llm_context_chars: int = Field(default=10_000, ge=2_000, le=2_000_000)
     llm_timeout_seconds: int = Field(default=900, ge=10)
     ollama_url: str = "http://127.0.0.1:11434"
     anthropic_api_key: SecretStr | None = None

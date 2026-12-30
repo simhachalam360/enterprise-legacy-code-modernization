@@ -30,6 +30,22 @@ class Answer:
     cost_usd: float | None = None
 
 
+@dataclass
+class Usage:
+    """What a number of requests cost together."""
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float | None = 0.0
+    seconds: float = 0.0
+
+    def count(self, answer: Answer) -> None:
+        self.input_tokens += answer.input_tokens
+        self.output_tokens += answer.output_tokens
+        if self.cost_usd is not None:
+            self.cost_usd = None if answer.cost_usd is None else self.cost_usd + answer.cost_usd
+
+
 class AIProvider(Protocol):
     @property
     def model(self) -> str: ...

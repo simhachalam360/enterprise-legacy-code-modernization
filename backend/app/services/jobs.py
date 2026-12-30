@@ -20,6 +20,8 @@ logger = logging.getLogger(__name__)
 
 INVENTORY = "inventory"
 ANALYSIS = "analysis"
+UNDERSTANDING = "understanding"
+QUESTION = "question"
 QUEUED, RUNNING, SUCCEEDED, FAILED = "queued", "running", "succeeded", "failed"
 
 HEARTBEAT_SECONDS = 1.0

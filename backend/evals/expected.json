@@ -32,5 +32,19 @@
   ],
   "orders/copybooks/ORDREC.cpy": [[3, "includes", "ORDITEM"]],
   "orders/copybooks/ORDITEM.cpy": [],
-  "orders/copybooks/ORDCOMM.cpy": []
+  "orders/copybooks/ORDCOMM.cpy": [],
+  "claims/src/CLMMAIN.cbl": [
+    [2, "program", "CLMMAIN"], [14, "includes", "CLMREC"], [31, "paragraph", "CONTROL-CLAIMS"],
+    [33, "performs", "NEXT-CLAIM"], [34, "performs", "HANDLE-CLAIM"],
+    [37, "paragraph", "NEXT-CLAIM"], [38, "reads", "CLAIM-FILE"],
+    [39, "paragraph", "HANDLE-CLAIM"], [42, "reads", "POLICY-FILE"],
+    [45, "writes", "LETTER-LINE"], [47, "calls", "CLMPAY"], [50, "writes", "LETTER-LINE"],
+    [52, "performs", "BOOK-PAYMENT"], [55, "performs", "NEXT-CLAIM"],
+    [56, "paragraph", "BOOK-PAYMENT"], [59, "writes", "POLICY-RECORD"], [60, "calls", "BANKPAY"]
+  ],
+  "claims/src/CLMPAY.cbl": [
+    [2, "program", "CLMPAY"], [7, "includes", "CLMREC"], [10, "paragraph", "WORK-OUT-PAYOUT"],
+    [15, "performs", "THEFT-PAYOUT"], [30, "paragraph", "THEFT-PAYOUT"]
+  ],
+  "claims/copybooks/CLMREC.cpy": []
 }

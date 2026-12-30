@@ -10,7 +10,7 @@ from typing import Any, Literal, get_args
 
 from pydantic import BaseModel, ValidationError
 
-from app.ai.provider import AIProvider, Answer, Message, UnusableAnswerError
+from app.ai.provider import AIProvider, Message, UnusableAnswerError, Usage
 from app.ai.redaction import redact
 
 logger = logging.getLogger(__name__)
@@ -161,22 +161,12 @@ _NOT_A_NAME = frozenset(
 
 
 @dataclass
-class Extraction:
+class Extraction(Usage):
     items: list[Item] = field(default_factory=list)
     complexity: Complexity | None = None
     rejected_items: int = 0
     unexplained_lines: list[int] = field(default_factory=list)
     failed_chunks: int = 0
-    input_tokens: int = 0
-    output_tokens: int = 0
-    cost_usd: float | None = 0.0
-    seconds: float = 0.0
-
-    def count(self, answer: Answer) -> None:
-        self.input_tokens += answer.input_tokens
-        self.output_tokens += answer.output_tokens
-        if self.cost_usd is not None:
-            self.cost_usd = None if answer.cost_usd is None else self.cost_usd + answer.cost_usd
 
     def values(self) -> dict[str, Any]:
         """Column values for the ai_extractions table."""
@@ -286,7 +276,7 @@ def _unexplained(
         number
         for number in range(first, last + 1)
         if number not in explained
-        and not _is_comment(lines[number - 1])
+        and not is_comment(lines[number - 1])
         and (_LOOKS_IMPORTANT.search(lines[number - 1]) or _looks_like_paragraph(number, lines))
     ]
 
@@ -366,7 +356,7 @@ def _accept(
 def is_proven(item: Item, lines: list[str]) -> bool:
     """The cited line must contain the name, directly after the word that proves its kind."""
     line = lines[item.line - 1].upper()
-    if not 0 < len(item.name) <= 255 or item.name in _NOT_A_NAME or _is_comment(line):
+    if not 0 < len(item.name) <= 255 or item.name in _NOT_A_NAME or is_comment(line):
         return False
     name = rf"{re.escape(item.name)}(?![\w-])"
     if item.kind == "paragraph":
@@ -379,7 +369,7 @@ def is_proven(item: Item, lines: list[str]) -> bool:
     before = [
         part.upper().strip()
         for part in lines[max(0, item.line - _PROOF_LINES) : item.line - 1]
-        if not _is_comment(part)
+        if not is_comment(part)
     ]
     text = " ".join([*before, line])
     proof = _PROOF[item.kind]
@@ -410,7 +400,7 @@ def _in_sql(number: int, lines: list[str]) -> bool:
     return False
 
 
-def _is_comment(line: str) -> bool:
+def is_comment(line: str) -> bool:
     return line[6:7] in ("*", "/") or line.lstrip().startswith("*")
 
 

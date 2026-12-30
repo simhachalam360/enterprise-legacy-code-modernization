@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { type AnalysisSummary, getAnalysis, startAnalysis } from "../api/analysis";
 import { messageOf, setLocalOnly } from "../api/projects";
+import { startUnderstanding } from "../api/understanding";
 import { SourceLink } from "./SourceLink";
 
 interface Props {
@@ -54,7 +55,17 @@ export function AnalysisPanel({ projectId, localOnly, disabled, run }: Props) {
           {summary.analyzed_files > 0 ? "Analyze again" : "Analyze with AI"}
         </button>
         {summary.analyzed_files > 0 && (
-          <a href={`#/projects/${projectId}/graph`}>Open dependency graph</a>
+          <>
+            <button
+              disabled={disabled}
+              onClick={() => void run(() => startUnderstanding(projectId))}
+            >
+              Explain programs and find rules
+            </button>
+            <a href={`#/projects/${projectId}/graph`}>Dependency graph</a>
+            <a href={`#/projects/${projectId}/programs`}>Programs and rules</a>
+            <a href={`#/projects/${projectId}/questions`}>Ask a question</a>
+          </>
         )}
       </p>
       {summary.analyzed_files > 0 && (

@@ -125,7 +125,7 @@ def test_hand_checked_lists_pass_the_citation_check() -> None:
     for path, items in json.loads(EXPECTED.read_text(encoding="utf-8")).items():
         lines = read_lines(PROJECT_ROOT / "samples" / path)
         entries += [(lines, tuple(item)) for item in items]
-    assert len(entries) == 49 + len(EXAMPLE_ITEMS)
+    assert len(entries) == 71 + len(EXAMPLE_ITEMS)
     for lines, (line, kind, name) in entries:
         assert is_proven(Item.model_validate({"line": line, "kind": kind, "name": name}), lines), (
             name,

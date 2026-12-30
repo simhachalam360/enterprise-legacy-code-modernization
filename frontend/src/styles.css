@@ -112,3 +112,43 @@ td {
 .marked {
   background: light-dark(#fff3a3, #5a5000);
 }
+
+.citations {
+  font-size: 0.875rem;
+}
+
+.rules {
+  padding: 0;
+  list-style: none;
+}
+
+.rule {
+  margin: 1rem 0;
+  padding: 0.25rem 1rem 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-left-width: 4px;
+}
+
+.rule h2 {
+  margin: 0.5rem 0;
+  font-size: 1.1rem;
+}
+
+.rule-approved {
+  border-left-color: light-dark(#15803d, #4ade80);
+}
+
+.rule-rejected {
+  border-left-color: light-dark(#b00020, #ff8a80);
+}
+
+.grow {
+  display: flex;
+  flex: 1;
+  gap: 0.75rem;
+}
+
+.grow input {
+  flex: 1;
+  min-width: 12rem;
+}
